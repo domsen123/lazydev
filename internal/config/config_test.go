@@ -139,6 +139,48 @@ func TestProjects(t *testing.T) {
 	}
 }
 
+func TestProjectsThroughSymlink(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	root := t.TempDir()
+	real := filepath.Join(root, "pool", "shop")
+	if err := os.MkdirAll(real, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "pool"), filepath.Join(root, "dev")); err != nil {
+		t.Fatal(err)
+	}
+	linked := filepath.Join(root, "dev", "shop")
+
+	if !SamePath(real, linked) || !SamePath(linked, real+"/") {
+		t.Error("SamePath misses the symlink")
+	}
+	if SamePath(real, filepath.Join(root, "pool")) {
+		t.Error("SamePath of different folders")
+	}
+	if !SamePath("/missing/a/../b", "/missing/b") || SamePath("/missing/a", "/missing/b") {
+		t.Error("SamePath of paths that do not resolve")
+	}
+
+	if added, err := AddProject(linked); !added || err != nil {
+		t.Fatalf("add: %v, %v", added, err)
+	}
+	if added, err := AddProject(real); added || err != nil {
+		t.Errorf("second add through the symlink: %v, %v", added, err)
+	}
+	if got := IndexPath([]string{"/other", linked}, real); got != 1 {
+		t.Errorf("IndexPath = %d", got)
+	}
+	if got := IndexPath([]string{linked, real}, real); got != 1 {
+		t.Errorf("IndexPath prefers the exact entry: %d", got)
+	}
+	if err := RemoveProject(real); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := LoadProjects(); len(got) != 0 {
+		t.Errorf("remove through the symlink: %v", got)
+	}
+}
+
 func TestSettings(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if s := LoadSettings(); !reflect.DeepEqual(s, Settings{}) {

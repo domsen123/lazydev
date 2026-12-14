@@ -17,6 +17,10 @@ Not goals: remote runs, merging pull requests, issue trackers, editing PRDs insi
   project's terminals and keeps the folder. `lazydev add` and `lazydev remove` do the same without the TUI
   (see CLI). Every change reads the list right before writing it, and the TUI takes the list from the file
   every 5 s, so a running TUI shows projects the CLI added and drops removed ones with their terminals.
+- Paths of the list compare after symlinks are resolved. A folder reached through a symlink, for example
+  `~/development` as a link to `/mnt/pool/development`, is the same project: commands and the mod
+  `lazydev-runs` find it from either path, and `lazydev add` adds no second entry for it. An entry written
+  exactly like the path wins over one that only resolves to it.
 - Adding a project, also one already in the list, runs `.lazydev/` init (see below).
 - The project ID is the folder name. Projects that share a folder name get `-<first 6 hex of sha1(path)>`.
   IDs name state and worktree folders and are independent of the list order.

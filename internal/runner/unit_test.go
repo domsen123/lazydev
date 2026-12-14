@@ -114,6 +114,17 @@ func TestFind(t *testing.T) {
 	if got, err := Find(filepath.Join(root, "web") + "/"); err != nil || got.ID != "web" {
 		t.Errorf("Find by path with slash: %+v, %v", got, err)
 	}
+	// A path through a symlink names the same project.
+	if err := os.MkdirAll(web, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Find(filepath.Join(link, "web")); err != nil || got != (Target{ID: "web", Dir: web}) {
+		t.Errorf("Find through a symlink: %+v, %v", got, err)
+	}
 	// The bare folder name is ambiguous and no ID.
 	if _, err := Find("app"); err == nil || !strings.Contains(err.Error(), `no project "app"`) {
 		t.Errorf("Find of an ambiguous name: %v", err)

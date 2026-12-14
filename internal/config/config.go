@@ -69,7 +69,7 @@ func AddProject(path string) (added bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	if slices.Contains(paths, path) {
+	if IndexPath(paths, path) >= 0 {
 		return false, nil
 	}
 	return true, SaveProjects(append(paths, path))
@@ -81,11 +81,39 @@ func RemoveProject(path string) error {
 	if err != nil {
 		return err
 	}
-	i := slices.Index(paths, path)
+	i := IndexPath(paths, path)
 	if i < 0 {
 		return nil
 	}
 	return SaveProjects(slices.Delete(paths, i, i+1))
+}
+
+// IndexPath returns the index of path in paths, -1 if it is missing. An entry written exactly like
+// path wins, otherwise the first entry that names the same folder through a symlink.
+func IndexPath(paths []string, path string) int {
+	if i := slices.Index(paths, path); i >= 0 {
+		return i
+	}
+	for i, p := range paths {
+		if SamePath(p, path) {
+			return i
+		}
+	}
+	return -1
+}
+
+// SamePath reports whether a and b name the same folder, also when one of them leads through a
+// symlink, for example ~/development as a link to /mnt/pool/development. A path that does not
+// resolve compares in its clean form.
+func SamePath(a, b string) bool {
+	return a == b || resolvePath(a) == resolvePath(b)
+}
+
+func resolvePath(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	return filepath.Clean(path)
 }
 
 // Settings are the settings of the TUI and of the Claude steps of the runner.

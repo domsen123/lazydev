@@ -49,17 +49,19 @@ type Target struct {
 	ID, Dir string
 }
 
-// Find looks up a project of the list by ID or path.
+// Find looks up a project of the list by ID or path. A path also matches through a symlink.
 func Find(idOrPath string) (Target, error) {
 	paths, err := config.LoadProjects()
 	if err != nil {
 		return Target{}, err
 	}
+	ids := config.IDs(paths)
+	if i := slices.Index(ids, idOrPath); i >= 0 {
+		return Target{ID: ids[i], Dir: paths[i]}, nil
+	}
 	abs, _ := config.ExpandPath(idOrPath)
-	for i, id := range config.IDs(paths) {
-		if id == idOrPath || paths[i] == abs {
-			return Target{ID: id, Dir: paths[i]}, nil
-		}
+	if i := config.IndexPath(paths, abs); i >= 0 {
+		return Target{ID: ids[i], Dir: paths[i]}, nil
 	}
 	return Target{}, fmt.Errorf("no project %q in the list, add it with lazydev add first", idOrPath)
 }
